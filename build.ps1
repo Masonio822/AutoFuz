@@ -1,4 +1,4 @@
-$version = "1.0.0"
+$version = "2.1.0"
 
 Write-Host "Building project version: $version..."
 

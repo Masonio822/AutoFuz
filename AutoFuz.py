@@ -150,7 +150,7 @@ def create_file_writer(filepath, current_file_type):
     with open(filepath, "w") as f:
         if current_file_type == "CSV":
             if should_get_full.get():
-                f.write("uniprot,probability,num_dprs,dprs\n")
+                f.write("uniprot,probability,num_dprs,dpr_sum,dprs\n")
             else:
                 f.write("uniprot,probability\n")
         elif current_file_type == "TXT":
@@ -182,16 +182,17 @@ def create_file_writer(filepath, current_file_type):
             prob = str(item['probability'])
             if should_get_full.get():
                 dpr_num = str(item['num_dprs'])
+                dpr_sum = str(item['dpr_sum'])
                 dpr_ranges = "|".join([f"{start}-{end}" for start, end in item['dpr_ranges']])
 
             if current_file_type == "TXT":
                 if should_get_full.get():
-                    f.write(f"{uni_num}: {prob}, {dpr_num}, {dpr_ranges}")
+                    f.write(f"{uni_num}: {prob}, {dpr_num}, {dpr_sum}, {dpr_ranges}")
                 else:
                     f.write(f"{uni_num}: {prob}")
             elif current_file_type == "CSV":
                 if should_get_full.get():
-                    f.write(f"{uni_num},{prob},{dpr_num},{dpr_ranges}")
+                    f.write(f"{uni_num},{prob},{dpr_num},{dpr_sum},{dpr_ranges}")
                 else:
                     f.write(f"{uni_num},{prob}")
             else:
@@ -379,10 +380,12 @@ def scrape_single(fasta, key, timeout, headless, download_full):
             )
             file_contents_df = pd.read_csv(file_location, sep='\t')
             data['dpr_ranges'] = []
+            data['dpr_sum'] = 0
 
             def filter_ranges(row):
                 if row['type'] == "Droplet-promoting region":
                     data['dpr_ranges'].append((row['start'], row['end']))
+                    data['dpr_sum'] += int(row['end']) - int(row['start'])
 
             file_contents_df.apply(filter_ranges, axis=1)
             data['num_dprs'] = len(data['dpr_ranges'])
